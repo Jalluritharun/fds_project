@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Blog</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    async function loadPosts() {
+      try {
+        const res = await fetch('/api/posts/');
+        if (!res.ok) throw new Error("Failed to fetch posts");
+        const posts = await res.json();
+        const container = document.getElementById("posts");
+        container.innerHTML = "";
+
+        if (posts.length === 0) {
+          container.innerHTML = "<p class='text-center text-gray-200'>No posts yet. Add one above!</p>";
+        } else {
+          posts.forEach(p => {
+            container.innerHTML += `
+              <div class="bg-white shadow-md rounded-lg p-5 mb-4 max-w-xl mx-auto">
+                <h3 class="text-xl font-semibold text-gray-800">${p.title}</h3>
+                <p class="text-gray-600 mt-2">${p.content}</p>
+                <div class="flex space-x-3 mt-4">
+                  <button onclick="editPost(${p.id})" class="px-3 py-1 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg">✏️ Edit</button>
+                  <button onclick="deletePost(${p.id})" class="px-3 py-1 bg-red-500 hover:bg-red-600 text-white rounded-lg">🗑️ Delete</button>
+                </div>
+              </div>
+            `;
+          });
+        }
+      } catch (error) {
+        console.error(error);
+        alert("Error loading posts. Check your backend.");
+      }
+    }
+
+    async function addPost() {
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+      if (!title || !content) {
+        alert("Please enter both title and content!");
+        return;
+      }
+      await fetch('/api/posts/add/', {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({title, content})
+      });
+      document.getElementById("title").value = "";
+      document.getElementById("content").value = "";
+      loadPosts();
+    }
+
+    async function editPost(id) {
+      const title = prompt("New title:");
+      const content = prompt("New content:");
+      if (!title || !content) return;
+      await fetch(`/api/posts/edit/${id}/`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({title, content})
+      });
+      loadPosts();
+    }
+
+    async function deletePost(id) {
+      if (!confirm("Are you sure you want to delete this post?")) return;
+      await fetch(`/api/posts/delete/${id}/`, {method: "POST"});
+      loadPosts();
+    }
+
+    window.onload = loadPosts;
+  </script>
+</head>
+<body class="min-h-screen p-6 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-600">
+  <h1 class="text-5xl font-extrabold text-center text-white drop-shadow-md mb-8">📝 My Blog</h1>
+  
+  <div class="bg- shadow-lg rounded-lg p-6 max-w-lg mx-auto mb-8">
+    <input id="title" placeholder="Enter title" 
+           class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 focus:ring-2 focus:ring-blue-400 focus:outline-none">
+    <textarea id="content" rows="4" placeholder="Enter content"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 focus:ring-2 focus:ring-blue-400 focus:outline-none"></textarea>
+    <button onclick="addPost()" 
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition">➕ Add Post</button>
+  </div>
+
+  <div id="posts" class="space-y-4"></div>
+</body>
+</html>
